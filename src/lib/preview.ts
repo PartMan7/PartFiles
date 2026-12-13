@@ -35,6 +35,32 @@ export async function getImageDimensions(buffer: Buffer): Promise<{ width: numbe
 }
 
 /**
+ * Get video dimensions from an MP4/MOV (`tkhd` box) or WebM (EBML PixelWidth/PixelHeight) buffer.
+ * Returns null for other formats or when not found.
+ */
+export function getVideoDimensions(buffer: Buffer): { width: number; height: number } | null {
+	let tkhd = buffer.indexOf('tkhd');
+	while (tkhd !== -1) {
+		const version = buffer[tkhd + 4];
+		const sizeOffset = tkhd + 4 + (version === 1 ? 88 : 76);
+		if (sizeOffset + 8 <= buffer.length) {
+			const width = buffer.readUInt16BE(sizeOffset);
+			const height = buffer.readUInt16BE(sizeOffset + 4);
+			if (width > 0 && height > 0) return { width, height };
+		}
+		tkhd = buffer.indexOf('tkhd', tkhd + 4);
+	}
+
+	const head = buffer.subarray(0, 1 << 20);
+	const w = head.indexOf(Buffer.from([0xb0, 0x82]));
+	const h = head.indexOf(Buffer.from([0xba, 0x82]));
+	if (w !== -1 && h !== -1) {
+		return { width: head.readUInt16BE(w + 2), height: head.readUInt16BE(h + 2) };
+	}
+	return null;
+}
+
+/**
  * Generate a low-resolution JPEG preview from an image buffer.
  * Returns the compressed preview buffer, or null if generation fails.
  */

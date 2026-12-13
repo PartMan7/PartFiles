@@ -22,6 +22,7 @@
 	"dependencies": {
 		"@auth/prisma-adapter": "^2.11.1",
 		"@libsql/client": "^0.17.0",
+		"@modelcontextprotocol/sdk": "^1.32.2",
 		"@prisma/adapter-better-sqlite3": "^7.4.0",
 		"@prisma/adapter-libsql": "^7.4.0",
 		"@prisma/client": "^7.4.0",

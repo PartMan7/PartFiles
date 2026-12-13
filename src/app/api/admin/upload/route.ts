@@ -15,7 +15,7 @@ import {
 	StorageLimitError,
 } from '@/lib/validation';
 import { saveFile, deleteFile } from '@/lib/storage';
-import { generateAndSavePreview, deletePreview, getImageDimensions, isPreviewable } from '@/lib/preview';
+import { generateAndSavePreview, deletePreview, getImageDimensions, getVideoDimensions, isPreviewable } from '@/lib/preview';
 import { v4 as uuidv4 } from 'uuid';
 import { getContentUrl, getRawFilePublicUrl } from '@/lib/url';
 import { mimeTypeForUploadedFile } from '@/lib/upload-mime';
@@ -77,12 +77,14 @@ async function processOneAdminUpload(
 
 		let imageWidth: number | null = null;
 		let imageHeight: number | null = null;
-		if (isPreviewable(mimeType)) {
-			const dims = await getImageDimensions(buffer);
-			if (dims) {
-				imageWidth = dims.width;
-				imageHeight = dims.height;
-			}
+		const dims = isPreviewable(mimeType)
+			? await getImageDimensions(buffer)
+			: mimeType.startsWith('video/')
+				? getVideoDimensions(buffer)
+				: null;
+		if (dims) {
+			imageWidth = dims.width;
+			imageHeight = dims.height;
 		}
 
 		const content = await createContentWithStorageCheck(userId, role, {

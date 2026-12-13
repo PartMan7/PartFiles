@@ -267,8 +267,25 @@ function TextFilePreview({
 		};
 	}, [previewUrl]);
 
+	const copyText = async () => {
+		try {
+			await navigator.clipboard.writeText(text ?? '');
+			toast.success('Copied to clipboard');
+		} catch {
+			toast.error('Failed to copy');
+		}
+	};
+
 	return (
 		<div className="space-y-2">
+			{loadState === 'ok' && (
+				<div className="flex justify-end">
+					<Button type="button" variant="outline" size="sm" onClick={copyText}>
+						<Copy className="h-3.5 w-3.5" aria-hidden="true" />
+						Copy text
+					</Button>
+				</div>
+			)}
 			<div
 				className="max-h-[60vh] overflow-auto rounded-md border border-border bg-muted/40 px-4 py-3"
 				role="region"
@@ -411,7 +428,12 @@ export function ContentViewer({ content, contentBaseUrl }: { content: ContentVie
 
 					{isVideo(mime) && (
 						<PreviewContextGuard active={warnBeforeRawOrDownload} onRiskyContextMenu={onPreviewContextMenu}>
-							<video controls className="max-w-full mx-auto rounded" aria-label={`Video: ${content.filename}`}>
+							<video
+								controls
+								width={content.imageWidth ?? undefined}
+								height={content.imageHeight ?? undefined}
+								className="max-w-full h-auto mx-auto rounded"
+								aria-label={`Video: ${content.filename}`}>
 								<source src={rawUrl} type={mime} />
 								Your browser does not support this video format.
 							</video>
