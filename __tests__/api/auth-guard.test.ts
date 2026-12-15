@@ -139,8 +139,9 @@ describe('Auth guard — automatic route scanning', () => {
 				expect(results.length).toBeGreaterThan(0); // at least one handler exported
 
 				for (const { method, status } of results) {
+					// 405 = method not allowed; the handler exposes no unauthenticated behavior (e.g. /api/mcp GET).
 					expect(status, `${method} ${route} should reject unauthenticated — got ${status}`).toSatisfy(
-						(s: number) => s === 401 || s === 403
+						(s: number) => s === 401 || s === 403 || s === 405
 					);
 				}
 			});
