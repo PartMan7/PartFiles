@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'partfiles-v3';
+const CACHE_VERSION = 'partfiles-v4';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PRECACHE_URLS = [
 	'/offline',
@@ -22,7 +22,7 @@ async function handleShareTarget(request) {
 	const body = await request.formData();
 	const res = await fetch('/api/upload', { method: 'POST', body });
 	const ok = res.ok && !res.redirected;
-	return Response.redirect(ok ? '/my-content' : '/upload', 303);
+	return Response.redirect(ok ? '/content' : '/upload', 303);
 }
 
 self.addEventListener('install', (event) => {
