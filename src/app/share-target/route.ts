@@ -4,5 +4,5 @@ import { getBaseUrl } from '@/lib/url';
 
 export async function POST(req: NextRequest) {
 	const res = await upload(req);
-	return NextResponse.redirect(new URL(res.ok ? '/my-content' : '/upload', getBaseUrl()), 303);
+	return NextResponse.redirect(new URL(res.ok ? '/content' : '/upload', getBaseUrl()), 303);
 }
