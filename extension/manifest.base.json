@@ -1,7 +1,7 @@
 {
 	"manifest_version": 3,
 	"name": "PartFiles Clipboard",
-	"description": "Copy the link to your latest PartFiles upload with a keyboard shortcut.",
+	"description": "Copy the link to your latest PartFiles upload with a keyboard shortcut. Paste images as embeddable URLs.",
 	"version": "0.1.0",
 	"permissions": ["storage", "identity", "activeTab", "scripting", "clipboardWrite"],
 	"optional_host_permissions": ["https://*/*", "http://localhost/*"],
