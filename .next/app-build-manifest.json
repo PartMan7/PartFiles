@@ -104,19 +104,19 @@
       "static/chunks/main-app-ab0f823bda23d9ef.js",
       "static/chunks/app/api/cron/cleanup/route-1fa3f9a2c0dab6d1.js"
     ],
-    "/api/directories/route": [
-      "static/chunks/webpack-ac5570b2f8509a0d.js",
-      "static/chunks/4bd1b696-e669a98b94e490a6.js",
-      "static/chunks/1517-c3a66a9f320fb1d2.js",
-      "static/chunks/main-app-ab0f823bda23d9ef.js",
-      "static/chunks/app/api/directories/route-d2f74d56d98c9a28.js"
-    ],
     "/api/invite/[token]/route": [
       "static/chunks/webpack-ac5570b2f8509a0d.js",
       "static/chunks/4bd1b696-e669a98b94e490a6.js",
       "static/chunks/1517-c3a66a9f320fb1d2.js",
       "static/chunks/main-app-ab0f823bda23d9ef.js",
       "static/chunks/app/api/invite/[token]/route-a83e758cf09239ac.js"
+    ],
+    "/api/directories/route": [
+      "static/chunks/webpack-ac5570b2f8509a0d.js",
+      "static/chunks/4bd1b696-e669a98b94e490a6.js",
+      "static/chunks/1517-c3a66a9f320fb1d2.js",
+      "static/chunks/main-app-ab0f823bda23d9ef.js",
+      "static/chunks/app/api/directories/route-d2f74d56d98c9a28.js"
     ],
     "/api/mcp/route": [
       "static/chunks/webpack-ac5570b2f8509a0d.js",

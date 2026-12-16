@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'partfiles-v5';
+const CACHE_VERSION = 'partfiles-v6';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PRECACHE_URLS = [
 	'/offline',
