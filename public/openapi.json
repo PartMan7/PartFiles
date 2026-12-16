@@ -467,6 +467,27 @@
 				]
 			}
 		},
+		"/upload/latest": {
+			"get": {
+				"tags": ["Uploader"],
+				"summary": "Get your latest upload",
+				"description": "Newest unexpired upload owned by the caller. **Bearer scope: `me`.** Session or Bearer token.",
+				"responses": {
+					"200": {
+						"description": "Latest upload",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/LatestUpload" } } }
+					},
+					"401": {
+						"description": "Unauthorized",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+					},
+					"404": {
+						"description": "No unexpired uploads",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+					}
+				}
+			}
+		},
 		"/admin/upload": {
 			"post": {
 				"tags": ["Admin"],
@@ -1557,6 +1578,17 @@
 							}
 						}
 					}
+				}
+			},
+			"LatestUpload": {
+				"type": "object",
+				"required": ["id", "filename", "url", "rawUrl", "createdAt"],
+				"properties": {
+					"id": { "type": "string" },
+					"filename": { "type": "string" },
+					"url": { "type": "string", "format": "uri" },
+					"rawUrl": { "type": "string", "format": "uri" },
+					"createdAt": { "type": "string", "format": "date-time" }
 				}
 			},
 			"UploadResult": {

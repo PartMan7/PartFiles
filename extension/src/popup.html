@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>PartFiles Clipboard</title>
+		<link rel="stylesheet" href="theme.css" />
+		<style>
+			body {
+				width: 240px;
+				padding: 12px;
+			}
+			button {
+				width: 100%;
+				margin: 0;
+			}
+			p {
+				margin: 8px 0 0;
+				min-height: 1.4em;
+			}
+		</style>
+	</head>
+	<body>
+		<button id="copy" type="button" hidden>Copy latest upload</button>
+		<button id="sign-in" type="button" hidden>Sign in to PartFiles</button>
+		<p id="status" role="status"></p>
+		<script type="module" src="popup.js"></script>
+	</body>
+</html>

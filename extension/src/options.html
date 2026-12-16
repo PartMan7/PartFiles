@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>PartFiles Clipboard options</title>
+		<link rel="stylesheet" href="theme.css" />
+		<style>
+			main {
+				max-width: 560px;
+				margin: 32px auto;
+				padding: 0 16px;
+			}
+		</style>
+	</head>
+	<body>
+		<main>
+			<h1>PartFiles Clipboard</h1>
+
+			<label for="server">PartFiles server URL</label>
+			<input id="server" type="url" placeholder="https://files.example.com" autocomplete="off" />
+			<button id="sign-in" type="button">Save and sign in</button>
+			<button id="sign-out" type="button" class="secondary">Sign out</button>
+			<p id="account" class="hint"></p>
+			<p id="status" class="status" role="status"></p>
+
+			<h2>Keyboard shortcut</h2>
+			<p>
+				Types the link to your latest upload into the focused field, or copies it if no field has focus. Current:
+				<kbd id="shortcut">...</kbd>
+			</p>
+			<button id="shortcut-change" type="button" class="secondary" hidden>Change shortcut</button>
+			<button id="shortcut-reset" type="button" class="secondary" hidden>Reset to default</button>
+			<button id="shortcut-open" type="button" class="secondary" hidden>Open shortcut settings</button>
+			<p id="shortcut-hint" class="hint"></p>
+
+			<h2>Paste upload rules</h2>
+			<p class="hint">
+				On these sites, pasting an image into the matching field uploads it to PartFiles and pastes the link instead. If you signed in
+				before this feature existed, sign in again to allow uploads.
+			</p>
+			<ul id="rules-list"></ul>
+			<label for="rule-host">Site</label>
+			<input id="rule-host" placeholder="showdown.com or *.example.com" autocomplete="off" />
+			<label for="rule-selector">CSS selector of the field</label>
+			<input id="rule-selector" placeholder=".chatbox textarea" autocomplete="off" spellcheck="false" />
+			<button id="rule-add" type="button">Add rule</button>
+
+			<details>
+				<summary>Paste a token manually</summary>
+				<p class="hint">
+					Only needed if sign-in in the browser window does not work. Create a token at <span id="tokens-link"></span>, scope
+					<kbd>me</kbd>.
+				</p>
+				<textarea id="token-input" autocomplete="off" spellcheck="false"></textarea>
+				<button id="token-save" type="button">Save token</button>
+			</details>
+		</main>
+
+		<script type="module" src="options.js"></script>
+	</body>
+</html>
