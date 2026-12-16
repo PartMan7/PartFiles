@@ -52,3 +52,6 @@ next-env.d.ts
 
 # cron logs
 /logs/
+
+# browser extension build output
+/extension/dist/

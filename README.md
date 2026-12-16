@@ -34,3 +34,11 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 Pushes to `main` that pass CI are automatically built and published to
 the `deploy` branch as a standalone Next.js server. See
 [DEPLOY.md](DEPLOY.md) for full production setup instructions.
+
+## Share from your phone
+
+On Android Chrome, install the site as an app. Sharing images from the gallery to **PartFiles** uploads them to your account. Other platforms do not support Web Share Target.
+
+## Clipboard extension
+
+`extension/` is a Chrome, Brave and Firefox extension. It types the raw URL of your latest upload into the focused field on a keyboard shortcut (default `Cmd+Shift+V` on Mac, `Ctrl+Shift+V` elsewhere), and can upload images pasted into fields you configure. Build with `npm run ext:build`, then see [extension/README.md](extension/README.md).

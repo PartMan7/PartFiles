@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'partfiles-v1';
+const CACHE_VERSION = 'partfiles-v2';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PRECACHE_URLS = [
 	'/offline',
@@ -16,6 +16,13 @@ function isFileRoute(pathname) {
 
 function isStaticAsset(pathname) {
 	return pathname.startsWith('/_next/static/') || pathname.startsWith('/icons/');
+}
+
+async function handleShareTarget(request) {
+	const body = await request.formData();
+	const res = await fetch('/api/upload', { method: 'POST', body });
+	const ok = res.ok && !res.redirected;
+	return Response.redirect(ok ? '/my-content' : '/upload', 303);
 }
 
 self.addEventListener('install', (event) => {
@@ -36,10 +43,14 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
 	const { request } = event;
-	if (request.method !== 'GET') return;
-
 	const url = new URL(request.url);
 	if (url.origin !== self.location.origin) return;
+
+	if (request.method === 'POST' && url.pathname === '/share-target') {
+		event.respondWith(handleShareTarget(request));
+		return;
+	}
+	if (request.method !== 'GET') return;
 
 	const { pathname } = url;
 	if (pathname.startsWith('/api/') || isFileRoute(pathname)) return;
