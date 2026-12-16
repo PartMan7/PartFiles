@@ -64,6 +64,9 @@ function createServer(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+	if (!req.headers.get('authorization')) {
+		return new Response('Unauthorized', { status: 401, headers: { 'WWW-Authenticate': 'Bearer' } });
+	}
 	const transport = new WebStandardStreamableHTTPServerTransport({
 		sessionIdGenerator: undefined,
 		enableJsonResponse: true,

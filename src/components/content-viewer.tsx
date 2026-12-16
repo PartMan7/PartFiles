@@ -433,7 +433,8 @@ export function ContentViewer({ content, contentBaseUrl }: { content: ContentVie
 								width={content.imageWidth ?? undefined}
 								height={content.imageHeight ?? undefined}
 								className="max-w-full h-auto mx-auto rounded"
-								aria-label={`Video: ${content.filename}`}>
+								aria-label={`Video: ${content.filename}`}
+							>
 								<source src={rawUrl} type={mime} />
 								Your browser does not support this video format.
 							</video>
