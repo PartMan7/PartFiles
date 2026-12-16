@@ -1,0 +1,139 @@
+/* Catppuccin Noir (dark, default) and Latte (light), matching src/app/globals.css. Follows the system color scheme. */
+:root {
+	color-scheme: dark;
+	--radius: 0.625rem;
+	--background: #221f22;
+	--card: #1b181b;
+	--foreground: #cdd6f4;
+	--muted-foreground: #bac2de;
+	--border: #4a474b;
+	--secondary: #363236;
+	--primary: #cba6f7;
+	--primary-foreground: #141114;
+	--destructive: #f38ba8;
+}
+
+@media (prefers-color-scheme: light) {
+	:root {
+		color-scheme: light;
+		--background: #eff1f5;
+		--card: #e6e9ef;
+		--foreground: #4c4f69;
+		--muted-foreground: #5c5f77;
+		--border: #bcc0cc;
+		--secondary: #ccd0da;
+		--primary: #8839ef;
+		--primary-foreground: #dce0e8;
+		--destructive: #d20f39;
+	}
+}
+
+body {
+	margin: 0;
+	background: var(--background);
+	color: var(--foreground);
+	font:
+		14px/1.5 ui-sans-serif,
+		system-ui,
+		sans-serif;
+}
+
+h1 {
+	font-size: 24px;
+	font-weight: 700;
+}
+
+h2 {
+	font-size: 16px;
+	font-weight: 600;
+	margin: 28px 0 8px;
+}
+
+label {
+	display: block;
+	margin-top: 12px;
+	font-weight: 500;
+}
+
+input,
+textarea {
+	width: 100%;
+	box-sizing: border-box;
+	margin-top: 4px;
+	padding: 6px 10px;
+	border: 1px solid var(--border);
+	border-radius: calc(var(--radius) - 2px);
+	background: transparent;
+	color: inherit;
+	font: inherit;
+}
+
+textarea {
+	height: 56px;
+	font-family: ui-monospace, monospace;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+summary:focus-visible {
+	outline: 2px solid var(--primary);
+	outline-offset: 2px;
+}
+
+button {
+	margin: 10px 6px 0 0;
+	padding: 6px 14px;
+	border: 1px solid transparent;
+	border-radius: calc(var(--radius) - 2px);
+	background: var(--primary);
+	color: var(--primary-foreground);
+	font: inherit;
+	font-weight: 500;
+	cursor: pointer;
+}
+
+button:hover {
+	opacity: 0.9;
+}
+
+button.secondary {
+	border-color: var(--border);
+	background: var(--secondary);
+	color: var(--foreground);
+}
+
+button[hidden] {
+	display: none;
+}
+
+kbd {
+	padding: 2px 6px;
+	border: 1px solid var(--border);
+	border-radius: 4px;
+	background: var(--secondary);
+	font-family: ui-monospace, monospace;
+	font-size: 12px;
+}
+
+details {
+	margin-top: 16px;
+}
+
+ul {
+	padding-left: 20px;
+}
+
+.hint {
+	color: var(--muted-foreground);
+	font-size: 13px;
+}
+
+.status {
+	min-height: 1.4em;
+	margin-top: 8px;
+}
+
+.error {
+	color: var(--destructive);
+}

@@ -118,9 +118,13 @@ async function syncPasteScripts() {
 	]);
 }
 
+// Browsers drop registered content scripts when the extension is updated or reloaded, so re-register every time.
 ext.runtime.onInstalled.addListener(({ reason }) => {
 	if (reason === 'install') ext.runtime.openOptionsPage();
+	syncPasteScripts();
 });
+
+ext.runtime.onStartup.addListener(syncPasteScripts);
 
 ext.commands.onCommand.addListener(command => {
 	if (command === COMMAND_NAME) insertLatest();

@@ -135,6 +135,7 @@ async function renderRules() {
 		item.textContent = `${rule.host}: ${rule.selector} `;
 		const remove = document.createElement('button');
 		remove.type = 'button';
+		remove.className = 'secondary';
 		remove.textContent = 'Remove';
 		remove.addEventListener('click', () => removeRule(rule));
 		item.append(remove);

@@ -19,7 +19,7 @@ The `zip` CLI must be installed. Chrome's zip also installs in Brave.
 
 ## Paste upload rules
 
-On the options page, add a site (`showdown.com` or `*.example.com`) and a CSS selector (`.chatbox textarea`). Your browser asks for access to that site only. After that, pasting an image into a matching field on that site uploads it to PartFiles and inserts the link instead. Reload tabs already open on the site. Remove a rule to revoke the access.
+On the options page, add a site (`showdown.com` or `*.example.com`) and a CSS selector (`.chatbox textarea`). Your browser asks for access to that site only. After that, pasting an image into a matching field on that site uploads it to PartFiles and inserts the link instead. Reload tabs already open on the site. While uploading, plain text fields show `[uploading image 1...]` at the caret, which is replaced by the link. Other editors show an "Uploading..." toast. Remove a rule to revoke the access.
 
 Uploads need a token with the `upload` scope. If you signed in with an older version, sign in again.
 
