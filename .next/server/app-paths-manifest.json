@@ -14,8 +14,8 @@
   "/api/cron/cleanup/route": "app/api/cron/cleanup/route.js",
   "/api/directories/route": "app/api/directories/route.js",
   "/api/invite/[token]/route": "app/api/invite/[token]/route.js",
-  "/api/preview/[id]/route": "app/api/preview/[id]/route.js",
   "/api/mcp/route": "app/api/mcp/route.js",
+  "/api/preview/[id]/route": "app/api/preview/[id]/route.js",
   "/api/register/route": "app/api/register/route.js",
   "/api/s/[slug]/route": "app/api/s/[slug]/route.js",
   "/api/tokens/[id]/route": "app/api/tokens/[id]/route.js",
@@ -45,9 +45,9 @@
   "/offline/page": "app/offline/page.js",
   "/page": "app/page.js",
   "/privacy/page": "app/privacy/page.js",
-  "/s/[slug]/page": "app/s/[slug]/page.js",
   "/request-upgrade/page": "app/request-upgrade/page.js",
+  "/s/[slug]/page": "app/s/[slug]/page.js",
   "/signup/page": "app/signup/page.js",
-  "/upload/page": "app/upload/page.js",
-  "/tokens/page": "app/tokens/page.js"
+  "/tokens/page": "app/tokens/page.js",
+  "/upload/page": "app/upload/page.js"
 }
