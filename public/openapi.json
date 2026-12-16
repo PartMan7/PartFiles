@@ -2,7 +2,7 @@
 	"openapi": "3.0.0",
 	"info": {
 		"title": "PartFiles API",
-		"description": "API documentation for PartFiles - a minimalist file management and sharing platform.\n\n## Bearer tokens\nSend `Authorization: Bearer partf_...`. Scopes: `me` (read own content/quota), `upload` (POST /upload), `user` (admin user management; admin-only). Create tokens at `/tokens`, or link a user to `/generate-token?scopes=me,upload&callback-url=https://example.com/cb&name=My+agent&expires=30` (`expires` = 1|7|30|90|365|never). The user must confirm; the token is delivered in the callback URL fragment (`#token=...`). Token management endpoints are session-only.",
+		"description": "API documentation for PartFiles - a minimalist file management and sharing platform.\n\n## Bearer tokens\nSend `Authorization: Bearer partf_...`. Scopes: `me` (read own content/quota), `upload` (POST /upload), `user` (admin user management; admin-only). Create tokens at `/tokens`, or link a user to `/generate-token?scopes=me,upload&callback-url=https://example.com/cb&name=My+agent&expires=30` (`expires` = 1|7|30|90|365|never). The user must confirm; the token is delivered in the callback URL fragment (`#token=...`). Token management endpoints are session-only.\n\n## MCP\nMCP clients connect to `POST /api/mcp` with the same Bearer token, e.g. `{\"mcpServers\": {\"partfiles\": {\"url\": \"https://<host>/api/mcp\", \"headers\": {\"Authorization\": \"Bearer partf_...\"}}}}`.",
 		"version": "1.0.0"
 	},
 	"servers": [
@@ -319,6 +319,60 @@
 				}
 			}
 		},
+		"/mcp": {
+			"post": {
+				"tags": ["Uploader"],
+				"summary": "MCP server (Streamable HTTP, stateless)",
+				"description": "Model Context Protocol endpoint (JSON-RPC 2.0). Tools: `get_quota` (scope `me`), `list_content` (scope `me`), `upload_file` (scope `upload`). Each tool runs the matching REST endpoint with the request's Bearer token; failures are returned as tool results with `isError: true` and the REST error body. Send `Accept: application/json, text/event-stream`.",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"jsonrpc": { "type": "string", "enum": ["2.0"] },
+									"id": { "type": "integer" },
+									"method": { "type": "string", "example": "tools/call" },
+									"params": { "type": "object" }
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "JSON-RPC response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"jsonrpc": { "type": "string" },
+										"id": { "type": "integer" },
+										"result": { "type": "object" },
+										"error": { "type": "object" }
+									}
+								}
+							}
+						}
+					},
+					"405": {
+						"description": "Only POST is supported",
+						"content": {
+							"text/plain": {
+								"schema": { "type": "string" }
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearerAuth": []
+					}
+				]
+			}
+		},
 		"/upload": {
 			"post": {
 				"tags": ["Uploader"],
@@ -411,6 +465,27 @@
 						"bearerAuth": []
 					}
 				]
+			}
+		},
+		"/upload/latest": {
+			"get": {
+				"tags": ["Uploader"],
+				"summary": "Get your latest upload",
+				"description": "Newest unexpired upload owned by the caller. **Bearer scope: `me`.** Session or Bearer token.",
+				"responses": {
+					"200": {
+						"description": "Latest upload",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/LatestUpload" } } }
+					},
+					"401": {
+						"description": "Unauthorized",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+					},
+					"404": {
+						"description": "No unexpired uploads",
+						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+					}
+				}
 			}
 		},
 		"/admin/upload": {
@@ -1503,6 +1578,17 @@
 							}
 						}
 					}
+				}
+			},
+			"LatestUpload": {
+				"type": "object",
+				"required": ["id", "filename", "url", "rawUrl", "createdAt"],
+				"properties": {
+					"id": { "type": "string" },
+					"filename": { "type": "string" },
+					"url": { "type": "string", "format": "uri" },
+					"rawUrl": { "type": "string", "format": "uri" },
+					"createdAt": { "type": "string", "format": "date-time" }
 				}
 			},
 			"UploadResult": {
