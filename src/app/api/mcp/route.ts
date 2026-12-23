@@ -29,14 +29,18 @@ function createServer(req: NextRequest) {
 	server.registerTool(
 		'list_content',
 		{
-			description: 'List files uploaded by the token owner. Token scope: me.',
-			inputSchema: { expired: z.enum(['active', 'expired']).optional() },
+			description: 'List files uploaded by the token owner, 25 per page. Token scope: me.',
+			inputSchema: {
+				expired: z.enum(['active', 'expired']).optional(),
+				page: z.number().int().min(1).optional(),
+			},
 		},
-		async ({ expired }) => {
+		async ({ expired, page }) => {
 			const session = await authenticate(req, 'me');
 			const url = new URL('/api/content', req.url);
 			if (session) url.searchParams.set('uploadedBy', session.user.name);
 			if (expired) url.searchParams.set('expired', expired);
+			if (page) url.searchParams.set('page', String(page));
 			return callRoute(getContent, url.href, authorization);
 		}
 	);

@@ -331,10 +331,20 @@
 							"schema": {
 								"type": "object",
 								"properties": {
-									"jsonrpc": { "type": "string", "enum": ["2.0"] },
-									"id": { "type": "integer" },
-									"method": { "type": "string", "example": "tools/call" },
-									"params": { "type": "object" }
+									"jsonrpc": {
+										"type": "string",
+										"enum": ["2.0"]
+									},
+									"id": {
+										"type": "integer"
+									},
+									"method": {
+										"type": "string",
+										"example": "tools/call"
+									},
+									"params": {
+										"type": "object"
+									}
 								}
 							}
 						}
@@ -348,10 +358,18 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"jsonrpc": { "type": "string" },
-										"id": { "type": "integer" },
-										"result": { "type": "object" },
-										"error": { "type": "object" }
+										"jsonrpc": {
+											"type": "string"
+										},
+										"id": {
+											"type": "integer"
+										},
+										"result": {
+											"type": "object"
+										},
+										"error": {
+											"type": "object"
+										}
 									}
 								}
 							}
@@ -361,7 +379,9 @@
 						"description": "Only POST is supported",
 						"content": {
 							"text/plain": {
-								"schema": { "type": "string" }
+								"schema": {
+									"type": "string"
+								}
 							}
 						}
 					}
@@ -475,15 +495,33 @@
 				"responses": {
 					"200": {
 						"description": "Latest upload",
-						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/LatestUpload" } } }
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/LatestUpload"
+								}
+							}
+						}
 					},
 					"401": {
 						"description": "Unauthorized",
-						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
 					},
 					"404": {
 						"description": "No unexpired uploads",
-						"content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -908,7 +946,7 @@
 			"get": {
 				"tags": ["Admin", "Uploader"],
 				"summary": "List content",
-				"description": "Lists content. Admins may see all items (optional filters). Other roles must pass `uploadedBy` query params scoped to their username; the server enforces access. Bearer scope: `me`.",
+				"description": "Lists content, 25 items per page. Admins may see all items (optional filters). Other roles must pass `uploadedBy` query params scoped to their username; the server enforces access. Bearer scope: `me`.",
 				"parameters": [
 					{
 						"name": "expired",
@@ -925,6 +963,58 @@
 						"schema": {
 							"type": "string"
 						}
+					},
+					{
+						"name": "page",
+						"in": "query",
+						"description": "Page number (25 items per page).",
+						"schema": {
+							"type": "integer",
+							"minimum": 1,
+							"default": 1
+						}
+					},
+					{
+						"name": "search",
+						"in": "query",
+						"description": "Case-insensitive (ASCII) substring match on filename or original filename.",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "type",
+						"in": "query",
+						"description": "File extension filter, e.g. `.pdf`.",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "directory",
+						"in": "query",
+						"description": "Directory filter; `_none` matches items with no directory.",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "sort",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"enum": ["filename", "fileExtension", "fileSize", "uploadedBy", "expiresAt", "createdAt"],
+							"default": "createdAt"
+						}
+					},
+					{
+						"name": "order",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"enum": ["asc", "desc"],
+							"default": "desc"
+						}
 					}
 				],
 				"responses": {
@@ -940,6 +1030,21 @@
 											"items": {
 												"$ref": "#/components/schemas/Content"
 											}
+										},
+										"total": {
+											"type": "integer"
+										},
+										"types": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										},
+										"directories": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
 										}
 									}
 								}
@@ -947,7 +1052,7 @@
 						}
 					},
 					"400": {
-						"description": "Invalid uploader filter",
+						"description": "Invalid query parameters",
 						"content": {
 							"application/json": {
 								"schema": {
@@ -1584,11 +1689,24 @@
 				"type": "object",
 				"required": ["id", "filename", "url", "rawUrl", "createdAt"],
 				"properties": {
-					"id": { "type": "string" },
-					"filename": { "type": "string" },
-					"url": { "type": "string", "format": "uri" },
-					"rawUrl": { "type": "string", "format": "uri" },
-					"createdAt": { "type": "string", "format": "date-time" }
+					"id": {
+						"type": "string"
+					},
+					"filename": {
+						"type": "string"
+					},
+					"url": {
+						"type": "string",
+						"format": "uri"
+					},
+					"rawUrl": {
+						"type": "string",
+						"format": "uri"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "date-time"
+					}
 				}
 			},
 			"UploadResult": {

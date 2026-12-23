@@ -54,6 +54,7 @@ interface ContentItem {
 
 type SortField = 'filename' | 'fileExtension' | 'fileSize' | 'uploadedBy' | 'expiresAt' | 'createdAt';
 type SortDirection = 'asc' | 'desc';
+const PAGE_SIZE = 25;
 
 function formatSize(bytes: number): string {
 	if (bytes < 1024) return `${bytes} B`;
@@ -131,6 +132,11 @@ export function ContentManager({
 
 	const [content, setContent] = useState<ContentItem[]>([]);
 	const [loading, setLoading] = useState(true);
+	const [page, setPage] = useState(1);
+	const [total, setTotal] = useState(0);
+	const [types, setTypes] = useState<string[]>([]);
+	const [directories, setDirectories] = useState<string[]>([]);
+	const fetchSeqRef = useRef(0);
 
 	// Filter state
 	const [searchQuery, setSearchQuery] = useState('');
@@ -147,9 +153,16 @@ export function ContentManager({
 	const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
 
 	const fetchContent = useCallback(async () => {
+		const seq = ++fetchSeqRef.current;
 		try {
 			const params = new URLSearchParams();
 			if (statusFilter !== 'all') params.set('expired', statusFilter);
+			if (searchQuery.trim()) params.set('search', searchQuery.trim());
+			if (typeFilter !== 'all') params.set('type', typeFilter);
+			if (directoryFilter !== 'all') params.set('directory', directoryFilter);
+			params.set('sort', sortField);
+			params.set('order', sortDirection);
+			params.set('page', String(page));
 			const tags = [...uploaderTags];
 			if (!isAdminUser && tags.length === 0 && sessionUsername) {
 				tags.push(sessionUsername);
@@ -158,17 +171,33 @@ export function ContentManager({
 			const query = params.toString();
 			const res = await fetch(`/api/content${query ? `?${query}` : ''}`);
 			const data = await res.json();
+			if (seq !== fetchSeqRef.current) return;
 			if (!res.ok) {
 				toast.error(typeof data.error === 'string' ? data.error : 'Failed to load content');
 				return;
 			}
 			setContent(data.content || []);
+			setTotal(data.total ?? data.content?.length ?? 0);
+			setTypes(data.types || []);
+			setDirectories(data.directories || []);
 		} catch {
+			if (seq !== fetchSeqRef.current) return;
 			toast.error('Failed to load content');
 		} finally {
-			setLoading(false);
+			if (seq === fetchSeqRef.current) setLoading(false);
 		}
-	}, [statusFilter, uploaderTags, isAdminUser, sessionUsername]);
+	}, [
+		statusFilter,
+		searchQuery,
+		typeFilter,
+		directoryFilter,
+		sortField,
+		sortDirection,
+		page,
+		uploaderTags,
+		isAdminUser,
+		sessionUsername,
+	]);
 
 	useEffect(() => {
 		fetchContent();
@@ -193,17 +222,11 @@ export function ContentManager({
 		};
 	}, [isAdminUser]);
 
-	// Derive unique values for filter dropdowns
-	const filterOptions = useMemo(() => {
-		const types = [...new Set(content.map(c => c.fileExtension))].sort();
-		const uploaders = [...new Set(content.map(c => c.uploadedBy.username))].sort();
-		const directories = [...new Set(content.map(c => c.directory).filter(Boolean))].sort() as string[];
-		return { types, uploaders, directories };
-	}, [content]);
-
 	const uploaderDatalistOptions = useMemo(() => {
-		return [...new Set([...uploaderNameSuggestions, ...filterOptions.uploaders])].sort((a, b) => a.localeCompare(b));
-	}, [uploaderNameSuggestions, filterOptions.uploaders]);
+		return [...new Set(uploaderNameSuggestions)].sort((a, b) => a.localeCompare(b));
+	}, [uploaderNameSuggestions]);
+
+	const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
 	function addUploaderTag(raw: string) {
 		const t = raw.trim();
@@ -211,11 +234,13 @@ export function ContentManager({
 		const lower = t.toLowerCase();
 		if (uploaderTags.some(x => x.toLowerCase() === lower)) return;
 		setUploaderTags(prev => [...prev, t]);
+		setPage(1);
 		setUploaderInput('');
 	}
 
 	function removeUploaderTag(tag: string) {
 		setUploaderTags(prev => prev.filter(x => x !== tag));
+		setPage(1);
 	}
 
 	// Whether any filter is active (for the clear-all button)
@@ -227,67 +252,13 @@ export function ContentManager({
 		setTypeFilter('all');
 		setStatusFilter('all');
 		setUploaderTags([]);
+		setPage(1);
 		setUploaderInput('');
 		setDirectoryFilter('all');
 	}
 
-	// Apply client-side filters and sorting
-	const filteredContent = useMemo(() => {
-		let result = content;
-
-		// Text search
-		if (searchQuery) {
-			const q = searchQuery.toLowerCase();
-			result = result.filter(item => item.filename.toLowerCase().includes(q) || item.originalFilename.toLowerCase().includes(q));
-		}
-
-		// Type filter
-		if (typeFilter !== 'all') {
-			result = result.filter(item => item.fileExtension === typeFilter);
-		}
-
-		// Directory filter
-		if (directoryFilter !== 'all') {
-			if (directoryFilter === '_none') {
-				result = result.filter(item => !item.directory);
-			} else {
-				result = result.filter(item => item.directory === directoryFilter);
-			}
-		}
-
-		// Sort
-		result = [...result].sort((a, b) => {
-			let cmp = 0;
-			switch (sortField) {
-				case 'filename':
-					cmp = a.filename.localeCompare(b.filename);
-					break;
-				case 'fileExtension':
-					cmp = a.fileExtension.localeCompare(b.fileExtension);
-					break;
-				case 'fileSize':
-					cmp = a.fileSize - b.fileSize;
-					break;
-				case 'uploadedBy':
-					cmp = a.uploadedBy.username.localeCompare(b.uploadedBy.username);
-					break;
-				case 'expiresAt': {
-					const aExp = a.expiresAt ? new Date(a.expiresAt).getTime() : Infinity;
-					const bExp = b.expiresAt ? new Date(b.expiresAt).getTime() : Infinity;
-					cmp = aExp - bExp;
-					break;
-				}
-				case 'createdAt':
-					cmp = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-					break;
-			}
-			return sortDirection === 'asc' ? cmp : -cmp;
-		});
-
-		return result;
-	}, [content, searchQuery, typeFilter, directoryFilter, sortField, sortDirection]);
-
 	function handleSort(field: SortField) {
+		setPage(1);
 		if (sortField === field) {
 			setSortDirection(d => (d === 'asc' ? 'desc' : 'asc'));
 		} else {
@@ -308,7 +279,11 @@ export function ContentManager({
 			const res = await fetch(`${contentBaseUrl}/api/admin/content/${item.id}`, { method: 'DELETE' });
 			if (res.ok) {
 				toast.success(`"${item.filename}" deleted`);
-				fetchContent();
+				if (content.length === 1 && page > 1) {
+					setPage(page - 1);
+				} else {
+					fetchContent();
+				}
 			} else {
 				const data = await res.json();
 				toast.error(data.error || 'Failed to delete content');
@@ -417,7 +392,10 @@ export function ContentManager({
 						<Input
 							placeholder="Search filenames..."
 							value={searchQuery}
-							onChange={e => setSearchQuery(e.target.value)}
+							onChange={e => {
+								setSearchQuery(e.target.value);
+								setPage(1);
+							}}
 							className="pl-9"
 							aria-label="Search filenames"
 						/>
@@ -425,13 +403,19 @@ export function ContentManager({
 				</div>
 
 				{/* File type */}
-				<Select value={typeFilter} onValueChange={setTypeFilter}>
+				<Select
+					value={typeFilter}
+					onValueChange={v => {
+						setTypeFilter(v);
+						setPage(1);
+					}}
+				>
 					<SelectTrigger aria-label="Filter by file type">
 						<SelectValue placeholder="File type" />
 					</SelectTrigger>
 					<SelectContent>
 						<SelectItem value="all">All types</SelectItem>
-						{filterOptions.types.map(ext => (
+						{types.map(ext => (
 							<SelectItem key={ext} value={ext}>
 								{ext}
 							</SelectItem>
@@ -440,7 +424,13 @@ export function ContentManager({
 				</Select>
 
 				{/* Status (expired filter - backed by API) */}
-				<Select value={statusFilter} onValueChange={setStatusFilter}>
+				<Select
+					value={statusFilter}
+					onValueChange={v => {
+						setStatusFilter(v);
+						setPage(1);
+					}}
+				>
 					<SelectTrigger aria-label="Filter by expiry status">
 						<SelectValue placeholder="Status" />
 					</SelectTrigger>
@@ -487,6 +477,7 @@ export function ContentManager({
 										addUploaderTag(uploaderInput);
 									} else if (e.key === 'Backspace' && !uploaderInput && uploaderTags.length > 0) {
 										setUploaderTags(prev => prev.slice(0, -1));
+										setPage(1);
 									}
 								}}
 								aria-label="Filter by uploader; type a name and press Enter to add"
@@ -501,15 +492,21 @@ export function ContentManager({
 				)}
 
 				{/* Directory */}
-				{filterOptions.directories.length > 0 && (
-					<Select value={directoryFilter} onValueChange={setDirectoryFilter}>
+				{directories.length > 0 && (
+					<Select
+						value={directoryFilter}
+						onValueChange={v => {
+							setDirectoryFilter(v);
+							setPage(1);
+						}}
+					>
 						<SelectTrigger aria-label="Filter by directory">
 							<SelectValue placeholder="Directory" />
 						</SelectTrigger>
 						<SelectContent>
 							<SelectItem value="all">All directories</SelectItem>
 							<SelectItem value="_none">No directory</SelectItem>
-							{filterOptions.directories.map(dir => (
+							{directories.map(dir => (
 								<SelectItem key={dir} value={dir}>
 									{dir}
 								</SelectItem>
@@ -528,9 +525,7 @@ export function ContentManager({
 			</div>
 
 			<p className="text-muted-foreground" aria-live="polite">
-				{filteredContent.length === content.length
-					? `${content.length} item(s)`
-					: `${filteredContent.length} of ${content.length} item(s)`}
+				{total} item(s)
 			</p>
 
 			{/* Table */}
@@ -605,7 +600,7 @@ export function ContentManager({
 						</TableRow>
 					</TableHeader>
 					<TableBody>
-						{filteredContent.map(item => (
+						{content.map(item => (
 							<TableRow key={item.id} className={isExpired(item.expiresAt) ? 'opacity-50' : ''}>
 								{/* Preview */}
 								<TableCell>
@@ -746,15 +741,32 @@ export function ContentManager({
 								</TableCell>
 							</TableRow>
 						))}
-						{filteredContent.length === 0 && (
+						{content.length === 0 && (
 							<TableRow>
 								<TableCell colSpan={showUploaderColumn ? 10 : 9} className="text-center text-muted-foreground py-8">
-									{content.length === 0 ? 'No content uploaded yet.' : 'No content matches the current filters.'}
+									{total === 0 ? 'No content uploaded yet.' : 'No content matches the current filters.'}
 								</TableCell>
 							</TableRow>
 						)}
 					</TableBody>
 				</Table>
+			</div>
+
+			<div className="flex items-center justify-between">
+				<Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page <= 1 || loading}>
+					Previous
+				</Button>
+				<p className="text-sm text-muted-foreground" aria-live="polite">
+					Page {page} of {totalPages}
+				</p>
+				<Button
+					variant="outline"
+					size="sm"
+					onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+					disabled={page >= totalPages || loading}
+				>
+					Next
+				</Button>
 			</div>
 		</div>
 	);

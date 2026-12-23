@@ -130,6 +130,87 @@ describe('GET /api/content', () => {
 		expect(status).toBe(400);
 		expect(mockPrisma.content.findMany).not.toHaveBeenCalled();
 	});
+
+	it('paginates 25 per page and returns total and facets', async () => {
+		mockAdmin();
+		mockPrisma.content.count.mockResolvedValue(60);
+		mockPrisma.content.findMany
+			.mockResolvedValueOnce([])
+			.mockResolvedValueOnce([{ fileExtension: '.pdf' }])
+			.mockResolvedValueOnce([{ directory: 'docs' }]);
+
+		const { status, body } = await parseResponse(await GET(makeReq({ page: '3' })));
+		expect(status).toBe(200);
+		expect(body?.total).toBe(60);
+		expect(body?.types).toEqual(['.pdf']);
+		expect(body?.directories).toEqual(['docs']);
+		const mainArg = mockPrisma.content.findMany.mock.calls[0][0];
+		expect(mainArg.skip).toBe(50);
+		expect(mainArg.take).toBe(25);
+		expect(mockPrisma.content.count).toHaveBeenCalledWith({ where: {} });
+	});
+
+	it('defaults to the first page', async () => {
+		mockAdmin();
+		mockPrisma.content.findMany.mockResolvedValue([]);
+
+		await GET(makeReq());
+		const mainArg = mockPrisma.content.findMany.mock.calls[0][0];
+		expect(mainArg.skip).toBe(0);
+		expect(mainArg.take).toBe(25);
+	});
+
+	it('returns 400 for an invalid page', async () => {
+		mockAdmin();
+		for (const page of ['0', '-1', 'abc', '1.5']) {
+			const { status } = await parseResponse(await GET(makeReq({ page })));
+			expect(status).toBe(400);
+		}
+		expect(mockPrisma.content.findMany).not.toHaveBeenCalled();
+	});
+
+	it('filters by search, type and directory on the server', async () => {
+		mockAdmin();
+		mockPrisma.content.findMany.mockResolvedValue([]);
+
+		await GET(makeReq({ search: 'Report', type: '.pdf', directory: '_none' }));
+		const mainArg = mockPrisma.content.findMany.mock.calls[0][0];
+		expect(mainArg.where.AND).toEqual(
+			expect.arrayContaining([
+				{ OR: [{ filename: { contains: 'Report' } }, { originalFilename: { contains: 'Report' } }] },
+				{ fileExtension: '.pdf' },
+				{ directory: null },
+			])
+		);
+		// Facets ignore search/type/directory filters.
+		const facetArg = mockPrisma.content.findMany.mock.calls[1][0];
+		expect(facetArg.where).toEqual({});
+		expect(facetArg.distinct).toEqual(['fileExtension']);
+	});
+
+	it('sorts by allow-listed fields with id tie-breaker', async () => {
+		mockAdmin();
+		mockPrisma.content.findMany.mockResolvedValue([]);
+
+		await GET(makeReq({ sort: 'fileSize', order: 'asc' }));
+		expect(mockPrisma.content.findMany.mock.calls[0][0].orderBy).toEqual([{ fileSize: 'asc' }, { id: 'asc' }]);
+
+		await GET(makeReq({ sort: 'uploadedBy', order: 'desc' }));
+		expect(mockPrisma.content.findMany.mock.calls[3][0].orderBy).toEqual([{ uploadedBy: { username: 'desc' } }, { id: 'desc' }]);
+
+		await GET(makeReq({ sort: 'expiresAt', order: 'asc' }));
+		expect(mockPrisma.content.findMany.mock.calls[6][0].orderBy).toEqual([
+			{ expiresAt: { sort: 'asc', nulls: 'last' } },
+			{ id: 'asc' },
+		]);
+	});
+
+	it('returns 400 for invalid sort or order', async () => {
+		mockAdmin();
+		expect((await parseResponse(await GET(makeReq({ sort: 'storagePath' })))).status).toBe(400);
+		expect((await parseResponse(await GET(makeReq({ order: 'sideways' })))).status).toBe(400);
+		expect(mockPrisma.content.findMany).not.toHaveBeenCalled();
+	});
 });
 
 describe('GET /api/admin/content/[id]', () => {

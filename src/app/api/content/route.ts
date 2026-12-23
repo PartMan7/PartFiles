@@ -8,6 +8,9 @@ import type { Prisma } from '@prisma/client';
 const MAX_UPLOADER_TAGS = 20;
 /** Matches `username` max length in validation. */
 const MAX_UPLOADER_TAG_LEN = 50;
+const PAGE_SIZE = 25;
+const SORT_FIELDS = ['filename', 'fileExtension', 'fileSize', 'uploadedBy', 'expiresAt', 'createdAt'] as const;
+type SortField = (typeof SORT_FIELDS)[number];
 
 export async function GET(request: NextRequest) {
 	const session = await authenticate(request, 'me');
@@ -22,6 +25,25 @@ export async function GET(request: NextRequest) {
 	}
 
 	const expiredFilter = request.nextUrl.searchParams.get('expired');
+
+	const pageParam = request.nextUrl.searchParams.get('page');
+	const page = pageParam === null ? 1 : Number(pageParam);
+	if (!Number.isInteger(page) || page < 1) {
+		return NextResponse.json({ error: 'Invalid page' }, { status: 400 });
+	}
+	const search = request.nextUrl.searchParams.get('search')?.trim() ?? '';
+	const typeFilter = request.nextUrl.searchParams.get('type')?.trim() ?? '';
+	const directoryFilter = request.nextUrl.searchParams.get('directory')?.trim() ?? '';
+	const sortParam = request.nextUrl.searchParams.get('sort') ?? 'createdAt';
+	if (!(SORT_FIELDS as readonly string[]).includes(sortParam)) {
+		return NextResponse.json({ error: 'Invalid sort' }, { status: 400 });
+	}
+	const sort = sortParam as SortField;
+	const orderParam = request.nextUrl.searchParams.get('order') ?? 'desc';
+	if (orderParam !== 'asc' && orderParam !== 'desc') {
+		return NextResponse.json({ error: 'Invalid order' }, { status: 400 });
+	}
+	const dir: 'asc' | 'desc' = orderParam;
 
 	const rawUploaderTags = request.nextUrl.searchParams
 		.getAll('uploadedBy')
@@ -75,30 +97,68 @@ export async function GET(request: NextRequest) {
 		and.push({ uploadedById: { in: matchingIds } });
 	}
 
+	// Facets (type/directory dropdown options) ignore search/type/directory/page,
+	// so they only apply access, expiry and uploader filters.
+	const baseWhere: Prisma.ContentWhereInput = and.length > 0 ? { AND: [...and] } : {};
+
+	if (search) {
+		and.push({ OR: [{ filename: { contains: search } }, { originalFilename: { contains: search } }] });
+	}
+	if (typeFilter && typeFilter !== 'all') {
+		and.push({ fileExtension: typeFilter });
+	}
+	if (directoryFilter && directoryFilter !== 'all') {
+		and.push(directoryFilter === '_none' ? { directory: null } : { directory: directoryFilter });
+	}
+
 	const where: Prisma.ContentWhereInput = and.length > 0 ? { AND: and } : {};
 
-	const content = await prisma.content.findMany({
-		where,
-		select: {
-			id: true,
-			filename: true,
-			originalFilename: true,
-			directory: true,
-			fileSize: true,
-			fileExtension: true,
-			mimeType: true,
-			expiresAt: true,
-			createdAt: true,
-			previewPath: true, // used only to derive hasPreview below
-			uploadedBy: {
-				select: { id: true, username: true, role: true },
+	const orderBy: Prisma.ContentOrderByWithRelationInput[] =
+		sort === 'expiresAt'
+			? [{ expiresAt: { sort: dir, nulls: dir === 'asc' ? 'last' : 'first' } }, { id: dir }]
+			: sort === 'uploadedBy'
+				? [{ uploadedBy: { username: dir } }, { id: dir }]
+				: [{ [sort]: dir }, { id: dir }];
+
+	const [total, content, typeRows, directoryRows] = await Promise.all([
+		prisma.content.count({ where }),
+		prisma.content.findMany({
+			where,
+			skip: (page - 1) * PAGE_SIZE,
+			take: PAGE_SIZE,
+			select: {
+				id: true,
+				filename: true,
+				originalFilename: true,
+				directory: true,
+				fileSize: true,
+				fileExtension: true,
+				mimeType: true,
+				expiresAt: true,
+				createdAt: true,
+				previewPath: true, // used only to derive hasPreview below
+				uploadedBy: {
+					select: { id: true, username: true, role: true },
+				},
+				shortSlugs: {
+					select: { slug: true },
+				},
 			},
-			shortSlugs: {
-				select: { slug: true },
-			},
-		},
-		orderBy: { createdAt: 'desc' },
-	});
+			orderBy,
+		}),
+		prisma.content.findMany({
+			where: baseWhere,
+			distinct: ['fileExtension'],
+			select: { fileExtension: true },
+			orderBy: { fileExtension: 'asc' },
+		}),
+		prisma.content.findMany({
+			where: { ...baseWhere, directory: { not: null } },
+			distinct: ['directory'],
+			select: { directory: true },
+			orderBy: { directory: 'asc' },
+		}),
+	]);
 
 	// SECURITY: Strip internal filesystem paths; expose only a boolean preview flag
 	const safeContent = content.map(({ previewPath, ...rest }) => ({
@@ -106,5 +166,8 @@ export async function GET(request: NextRequest) {
 		hasPreview: !!previewPath,
 	}));
 
-	return NextResponse.json({ content: safeContent });
+	const types = typeRows.map(row => row.fileExtension);
+	const directories = directoryRows.map(row => row.directory).filter((d): d is string => d !== null);
+
+	return NextResponse.json({ content: safeContent, total, types, directories });
 }
